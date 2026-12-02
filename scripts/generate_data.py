@@ -28,6 +28,8 @@ LODGES = [
      "baseRate": 380, "floor": 320, "ceiling": 500},
     {"name": "Korongo Hollow Lodge", "latitude": -1.330, "longitude": 35.240,
      "baseRate": 300, "floor": 260, "ceiling": 400},
+    {"name": "Twiga Hill Camp", "latitude": -1.261, "longitude": 35.235,
+     "baseRate": 420, "floor": 360, "ceiling": 550},
 ]
 
 # deploymentID, anchor lodge index, km north, km east, mean events per day

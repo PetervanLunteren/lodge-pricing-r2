@@ -125,7 +125,7 @@ test('real data: prices are the same with and without the rhino rows', () => {
 
   const rows = priceLodges(data, now);
   assert.deepEqual(rows, priceLodges({ ...data, observations: withoutRhino }, now));
-  assert.equal(rows.length, 4);
+  assert.equal(rows.length, data.lodges.length);
   for (const row of rows) {
     assert.ok(row.price >= row.floor && row.price <= row.ceiling);
   }

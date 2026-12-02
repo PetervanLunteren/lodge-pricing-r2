@@ -1,6 +1,6 @@
 # lodge-pricing-r2
 
-Demo of dynamic nightly prices for four fictional safari lodges in a made-up conservancy in the Maasai Mara, Kenya. A lodge gets more expensive when there is more wildlife near it.
+Demo of dynamic nightly prices for five fictional safari lodges in a made-up conservancy in the Maasai Mara, Kenya. A lodge gets more expensive when there is more wildlife near it.
 
 All data is synthetic. The lodges, camera traps and animals do not exist.
 
@@ -47,7 +47,7 @@ Uses the test runner that comes with Node 18 or newer. There are no dependencies
 
 | File | Contents | Field names |
 | --- | --- | --- |
-| `data/lodges.json` | 4 lodges with base rate, floor and ceiling in USD | own |
+| `data/lodges.json` | 5 lodges with base rate, floor and ceiling in USD | own |
 | `data/deployments.json` | 12 camera traps | Camtrap DP |
 | `data/observations.json` | detections of the last 30 days | Camtrap DP |
 | `data/collars.json` | hourly positions of 5 collared animals, last 7 days | Movebank |
