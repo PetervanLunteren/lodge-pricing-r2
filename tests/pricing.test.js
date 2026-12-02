@@ -62,6 +62,18 @@ test('detections count only within 2 km and within 7 days', () => {
   assert.equal(score([obs('NEAR', 'Panthera leo', -1)]).score, 0, 'detection in the future');
 });
 
+test('the look-back window for detections can be changed', () => {
+  const tenDaysOld = [obs('NEAR', 'Panthera leo', 10 * 24)];
+  const windowScore = (days) => wildlifeScore(lodge, [near], tenDaysOld, [], NOW, days * 24).score;
+  assert.equal(windowScore(7), 0);
+  assert.equal(windowScore(30), SPECIES_WEIGHTS['Panthera leo']);
+  assert.equal(score(tenDaysOld).score, windowScore(7), 'the default is 7 days');
+  // The window for collared animals stays 24 hours.
+  assert.equal(wildlifeScore(lodge, [near], [], [fix('A', 0.5, 48)], NOW, 30 * 24).collarScore, 0);
+  const data = { lodges: [lodge], deployments: [near], observations: tenDaysOld, fixes: [] };
+  assert.ok(priceLodges(data, NOW, 30 * 24)[0].price > priceLodges(data, NOW)[0].price);
+});
+
 test('rare species weigh more than common species', () => {
   assert.ok(score([obs('NEAR', 'Panthera pardus')]).score > score([obs('NEAR', 'Aepyceros melampus')]).score);
 });

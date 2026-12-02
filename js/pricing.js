@@ -3,7 +3,7 @@
 //
 // price = clamp(base × (1 + UPLIFT × tanh(S / S0)), floor, ceiling)
 // S     = sum of species weights of detections within DETECTION_RADIUS_KM in
-//         the last DETECTION_WINDOW_H, plus COLLAR_BONUS for each collared
+//         the look-back window (DETECTION_WINDOW_H by default), plus COLLAR_BONUS for each collared
 //         animal within COLLAR_RADIUS_KM in the last COLLAR_WINDOW_H.
 
 // Species that must never affect a price or show on the map. A price that
@@ -70,8 +70,16 @@ export function inWindow(time, now, hours) {
 
 // Wildlife score of one lodge. Each detection event adds its species weight
 // once. The count of animals in the event does not multiply, otherwise one
-// large herd outweighs every rare species.
-export function wildlifeScore(lodge, deployments, observations, fixes, now) {
+// large herd outweighs every rare species. detectionWindowH is the look-back
+// window for detections. The window for collared animals is fixed.
+export function wildlifeScore(
+  lodge,
+  deployments,
+  observations,
+  fixes,
+  now,
+  detectionWindowH = DETECTION_WINDOW_H,
+) {
   const distanceTo = (lat, lon) => haversineKm(lodge.latitude, lodge.longitude, lat, lon);
 
   const nearby = new Set(
@@ -84,7 +92,7 @@ export function wildlifeScore(lodge, deployments, observations, fixes, now) {
   for (const obs of observations) {
     if (isSensitive(obs.scientificName)) continue;
     if (!nearby.has(obs.deploymentID)) continue;
-    if (!inWindow(obs.eventStart, now, DETECTION_WINDOW_H)) continue;
+    if (!inWindow(obs.eventStart, now, detectionWindowH)) continue;
     detectionScore += SPECIES_WEIGHTS[obs.scientificName] ?? DEFAULT_WEIGHT;
   }
 
@@ -108,9 +116,13 @@ export function nightlyPrice(lodge, score) {
 
 // One row per lodge: the lodge fields plus score, detectionScore,
 // collarScore and price. The map and the table both use this.
-export function priceLodges({ lodges, deployments, observations, fixes }, now) {
+export function priceLodges(
+  { lodges, deployments, observations, fixes },
+  now,
+  detectionWindowH = DETECTION_WINDOW_H,
+) {
   return lodges.map((lodge) => {
-    const scores = wildlifeScore(lodge, deployments, observations, fixes, now);
+    const scores = wildlifeScore(lodge, deployments, observations, fixes, now, detectionWindowH);
     return { ...lodge, ...scores, price: nightlyPrice(lodge, scores.score) };
   });
 }

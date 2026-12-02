@@ -25,6 +25,8 @@ S is the wildlife score of a lodge:
 * Each camera trap detection within 2 km in the last 7 days adds the weight of its species. Rare species weigh more. The number of animals in a detection does not multiply, otherwise one large herd outweighs every rare species.
 * Each collared animal with a position within 1 km in the last 24 hours adds a fixed bonus.
 
+The slider on the page changes the 7 days to any window from 1 to 30 days and prices update live. S0 stays the same, so a long window pushes every lodge towards its maximum.
+
 The logic and all its constants are in `js/pricing.js`.
 
 "Now" is the time the data was generated (`data/meta.json`), not the clock of the browser. Otherwise every score drops to zero a week after generating.

@@ -29,6 +29,7 @@ const commonName = (scientificName) => COMMON_NAMES[scientificName] ?? scientifi
 const usd = (amount) => `$${amount.toLocaleString('en-US')}`;
 const escapeHtml = (value) =>
   String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const daysLabel = (days) => (days === 1 ? '1 day' : `${days} days`);
 const formatTime = (time) =>
   new Intl.DateTimeFormat('en-GB', {
     dateStyle: 'long',
@@ -56,10 +57,9 @@ async function loadData() {
   };
 }
 
-function lodgeLayer(rows) {
-  return L.layerGroup(
-    rows.map((row) =>
-      L.marker([row.latitude, row.longitude], {
+function lodgeMarkers(rows) {
+  return rows.map((row) =>
+    L.marker([row.latitude, row.longitude], {
         icon: L.divIcon({
           className: '',
           iconSize: [0, 0],
@@ -73,16 +73,15 @@ function lodgeLayer(rows) {
           <li>Score from collared animals: ${row.collarScore.toFixed(1)}</li>
           <li>Today's price: ${usd(row.price)}</li>
         </ul>`,
-      ),
     ),
   );
 }
 
-function trapPopup(deployment, observations, now) {
+function trapPopup(deployment, observations, now, windowDays) {
   const perSpecies = new Map();
   for (const obs of observations) {
     if (obs.deploymentID !== deployment.deploymentID) continue;
-    if (!inWindow(obs.eventStart, now, DETECTION_WINDOW_H)) continue;
+    if (!inWindow(obs.eventStart, now, windowDays * 24)) continue;
     const tally = perSpecies.get(obs.scientificName) ?? { events: 0, animals: 0 };
     tally.events += 1;
     tally.animals += obs.count;
@@ -95,10 +94,11 @@ function trapPopup(deployment, observations, now) {
         `<li>${escapeHtml(commonName(name))}: detections ${tally.events}, animals ${tally.animals}</li>`,
     );
   const body = lines.length ? `<ul>${lines.join('')}</ul>` : '<br>No detections.';
-  return `<strong>Camera trap ${escapeHtml(deployment.deploymentID)}</strong><br>Last 7 days:${body}`;
+  return `<strong>Camera trap ${escapeHtml(deployment.deploymentID)}</strong><br>Last ${daysLabel(windowDays)}:${body}`;
 }
 
-function trapLayer(deployments, observations, now) {
+// getWindowDays is a function, so a popup always uses the current slider value.
+function trapLayer(deployments, observations, now, getWindowDays) {
   return L.layerGroup(
     deployments.map((deployment) =>
       L.circleMarker([deployment.latitude, deployment.longitude], {
@@ -107,7 +107,7 @@ function trapLayer(deployments, observations, now) {
         weight: 2,
         fillColor: TRAP_COLOUR,
         fillOpacity: 1,
-      }).bindPopup(() => trapPopup(deployment, observations, now)),
+      }).bindPopup(() => trapPopup(deployment, observations, now, getWindowDays())),
     ),
   );
 }
@@ -143,7 +143,9 @@ function collarLayer(fixes) {
   );
 }
 
-function drawMap(rows, data) {
+// Draws everything that does not depend on the prices. Returns the map and
+// the empty lodge layer, which is filled on every price update.
+function drawMap(data, getWindowDays) {
   const satellite = L.tileLayer(
     'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     {
@@ -157,9 +159,9 @@ function drawMap(rows, data) {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   });
   const overlays = {
-    'Camera traps': trapLayer(data.deployments, data.observations, data.now),
+    'Camera traps': trapLayer(data.deployments, data.observations, data.now, getWindowDays),
     'Collared animals': collarLayer(data.fixes),
-    Lodges: lodgeLayer(rows),
+    Lodges: L.layerGroup(),
   };
 
   const map = L.map('map', { layers: [satellite, ...Object.values(overlays)] });
@@ -172,6 +174,7 @@ function drawMap(rows, data) {
     ...lastFixes(data.fixes).map((f) => [f['location-lat'], f['location-long']]),
   ];
   map.fitBounds(points, { padding: [40, 40] });
+  return { map, lodgeGroup: overlays.Lodges };
 }
 
 function drawLegend() {
@@ -202,10 +205,22 @@ async function main() {
   const status = document.getElementById('status');
   try {
     const data = await loadData();
-    const rows = priceLodges(data, data.now);
-    drawMap(rows, data);
+    const slider = document.getElementById('window-days');
+    slider.value = DETECTION_WINDOW_H / 24;
+    const windowDays = () => Number(slider.value);
+    const { map, lodgeGroup } = drawMap(data, windowDays);
+
+    const update = () => {
+      const rows = priceLodges(data, data.now, windowDays() * 24);
+      map.closePopup();
+      lodgeGroup.clearLayers();
+      lodgeMarkers(rows).forEach((marker) => lodgeGroup.addLayer(marker));
+      drawTable(rows);
+      document.getElementById('window-label').textContent = daysLabel(windowDays());
+    };
+    slider.addEventListener('input', update);
+    update();
     drawLegend();
-    drawTable(rows);
     status.textContent = `Prices as of ${formatTime(data.now)}.`;
   } catch (error) {
     status.textContent = `Something went wrong: ${error.message}`;

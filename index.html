@@ -16,6 +16,10 @@
   </header>
 
   <main>
+    <label class="window">
+      Look-back window for detections: <strong id="window-label"></strong>
+      <input id="window-days" type="range" min="1" max="30" step="1" value="7">
+    </label>
     <div id="map"></div>
     <div id="legend"></div>
 
@@ -34,7 +38,7 @@
     <section class="how">
       <h2>How the price is set</h2>
       <p><code>price = clamp(base × (1 + 0.3 × tanh(S / S0)), floor, ceiling)</code></p>
-      <p>S is the wildlife score. Each camera trap detection within 2 km of the lodge in the last 7 days adds the weight of its species, and rare species weigh more. Each collared animal within 1 km in the last 24 hours adds a fixed bonus.</p>
+      <p>S is the wildlife score. Each camera trap detection within 2 km of the lodge in the look-back window adds the weight of its species, and rare species weigh more. Each collared animal within 1 km in the last 24 hours adds a fixed bonus. The slider changes the look-back window. The default is 7 days.</p>
     </section>
   </main>
 
