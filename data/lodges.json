@@ -1,0 +1,6 @@
+[
+{"name": "Kijito Bend Camp", "latitude": -1.28, "longitude": 35.17, "baseRate": 520, "floor": 450, "ceiling": 620},
+{"name": "Mwamba Ridge Lodge", "latitude": -1.275, "longitude": 35.235, "baseRate": 450, "floor": 380, "ceiling": 600},
+{"name": "Nyasi Plains Camp", "latitude": -1.325, "longitude": 35.185, "baseRate": 380, "floor": 320, "ceiling": 500},
+{"name": "Korongo Hollow Lodge", "latitude": -1.33, "longitude": 35.24, "baseRate": 300, "floor": 260, "ceiling": 400}
+]
